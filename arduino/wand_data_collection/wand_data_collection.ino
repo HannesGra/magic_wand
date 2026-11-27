@@ -28,6 +28,19 @@ void setLed(bool red, bool green, bool blue) {
   digitalWrite(LEDB, blue  ? LOW : HIGH);
 }
 
+void printRecording(char label) {
+  Serial.print(label);
+
+  for (int i = 0; i < NUM_SAMPLES; i++) {
+    for (int axis = 0; axis < NUM_AXES; axis++) {
+      Serial.print(',');
+      Serial.print(recording[i][axis]);
+    }
+  }
+
+  Serial.println();
+}
+
 void recordGesture(char label) {
   Serial.print("# Get ready for: ");
   Serial.println(label);
@@ -66,16 +79,7 @@ void recordGesture(char label) {
   Serial.print(elapsed);
   Serial.println(" microseconds");
 
-  for (int i = 0; i < 3; i++) {
-    Serial.print("# sample ");
-    Serial.print(i);
-    Serial.print(": ");
-    Serial.print(recording[i][0]);
-    Serial.print(", ");
-    Serial.print(recording[i][1]);
-    Serial.print(", ");
-    Serial.println(recording[i][2]);
-  }
+  printRecording(label);
 }
 
 void setup() {
