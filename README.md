@@ -1,2 +1,2 @@
 # magic_wand
-Gesture-recognizing magic wand on Arduino Nano 33 BLE
+Gesture-recognizing magic wand on an Arduino Nano 33 BLE. By Hannes, Albin and Blendona.
