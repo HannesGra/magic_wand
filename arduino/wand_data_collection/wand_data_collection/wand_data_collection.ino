@@ -2,6 +2,13 @@
 
 const float SCALE = 32767.0 / 4.0;
 
+const int NUM_SAMPLES = 200;
+const int NUM_AXES = 3;
+const unsigned long SAMPLE_INTERVAL_US = 10000;   // 10 ms between samples = 100 Hz
+
+int16_t recording[NUM_SAMPLES][NUM_AXES];
+
+
 int16_t quantize(float valueInG) {
   float scaled = valueInG * SCALE;
 
@@ -21,12 +28,10 @@ void setLed(bool red, bool green, bool blue) {
   digitalWrite(LEDB, blue  ? LOW : HIGH);
 }
 
-// NEW: countdown + (for now) pretend to record for 2 seconds
 void recordGesture(char label) {
   Serial.print("# Get ready for: ");
   Serial.println(label);
 
-  // blink blue 3 times = get ready
   for (int i = 0; i < 3; i++) {
     setLed(false, false, true);
     delay(250);
@@ -34,13 +39,43 @@ void recordGesture(char label) {
     delay(250);
   }
 
-  // green = "recording" (just waiting 2 seconds for now)
   setLed(false, true, false);
-  delay(2000);
+  unsigned long startTime = micros();
+
+  for (int i = 0; i < NUM_SAMPLES; i++) {
+    // wait until it's time for sample number i
+    while (micros() - startTime < i * SAMPLE_INTERVAL_US) {
+    }
+
+    float x, y, z;
+    IMU.readAcceleration(x, y, z);
+
+    recording[i][0] = quantize(x);
+    recording[i][1] = quantize(y);
+    recording[i][2] = quantize(z);
+  }
+
+  unsigned long elapsed = micros() - startTime;
   setLed(false, false, false);
 
   Serial.print("# Done: ");
   Serial.println(label);
+
+  // check that it worked: how long did it take, and what are the first samples?
+  Serial.print("# Recording took ");
+  Serial.print(elapsed);
+  Serial.println(" microseconds");
+
+  for (int i = 0; i < 3; i++) {
+    Serial.print("# sample ");
+    Serial.print(i);
+    Serial.print(": ");
+    Serial.print(recording[i][0]);
+    Serial.print(", ");
+    Serial.print(recording[i][1]);
+    Serial.print(", ");
+    Serial.println(recording[i][2]);
+  }
 }
 
 void setup() {
