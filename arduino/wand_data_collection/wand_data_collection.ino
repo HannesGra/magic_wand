@@ -2,6 +2,7 @@
 
 const float SCALE = 32767.0 / 4.0;
 
+
 const int NUM_SAMPLES = 200;
 const int NUM_AXES = 3;
 const unsigned long SAMPLE_INTERVAL_US = 10000;   // 10 ms between samples = 100 Hz
