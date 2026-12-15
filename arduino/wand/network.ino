@@ -1,6 +1,6 @@
 /*
   network.ino - the neural network
-  600 inputs -> 16 hidden (ReLU) -> 3 outputs (softmax)
+  600 inputs -> 32 hidden (ReLU) -> 3 outputs (softmax)
   Uses the arrays and settings from wand.ino.
 */
 

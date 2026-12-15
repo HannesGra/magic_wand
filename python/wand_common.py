@@ -90,11 +90,12 @@ def wait_for_reply(ser, show_messages=True):
 
 def send_line(ser, text):
     """Send one line to the board, all at once or in 64-byte pieces."""
+    # This is changed to 32 instead of 64 in debugging
     data = text.encode()
     if SEND_IN_PIECES:
-        for i in range(0, len(data), 64):
-            ser.write(data[i:i + 64])
-            time.sleep(0.002)
+        for i in range(0, len(data), 32):
+            ser.write(data[i:i + 32])
+            time.sleep(0.01)
     else:
         ser.write(data)
 
@@ -110,7 +111,7 @@ def send_recording(ser, command, line):
     for attempt in range(RETRIES):
         time.sleep(PAUSE_BEFORE_SEND)
         send_line(ser, command + "," + line + "\n")
-        reply = wait_for_reply(ser, show_messages=False)
+        reply = wait_for_reply(ser, show_messages=True)
         if reply != "r,error":
             return reply.split(",")
         print("r", end="", flush=True)

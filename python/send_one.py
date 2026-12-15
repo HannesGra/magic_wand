@@ -6,7 +6,7 @@ and the last number of each reply should become 1 (correct guess).
 import serial
 from pathlib import Path
 
-PORT = "COM9"   # check Device Manager if the port has changed
+PORT = "/dev/cu.usbmodem21201"   # check Device Manager if the port has changed
 DATA_DIR = Path(__file__).parent.parent / "data"
 
 

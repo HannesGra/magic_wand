@@ -18,7 +18,7 @@
 // Settings: the network
 // ============================================================
 const int N_INPUT  = 600;   // 200 samples x 3 axes
-const int N_HIDDEN = 16;
+const int N_HIDDEN = 32;
 const int N_OUTPUT = 3;     // w, o, n
 
 const char LABEL_CHARS[N_OUTPUT] = {'w', 'o', 'n'};
