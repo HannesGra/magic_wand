@@ -117,8 +117,8 @@ def send_line(ser, text):
     # This can be changed to 32 instead of 64 in debugging
     data = text.encode()
     if SEND_IN_PIECES:
-        for i in range(0, len(data), 64):
-            ser.write(data[i:i + 64])
+        for i in range(0, len(data), 32):
+            ser.write(data[i:i + 32])
             time.sleep(0.002)
     else:
         ser.write(data)
