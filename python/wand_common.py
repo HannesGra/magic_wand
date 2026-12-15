@@ -13,6 +13,7 @@ import serial
 # ---------- settings ----------
 PORT = "/dev/cu.usbmodem21201"   # check Device Manager if the port has changed
 DATA_DIR = Path(__file__).parent.parent / "data"
+PROCESSED_DIR = DATA_DIR / "processed_data"
 LABELS = ["w", "o", "n"]          # same order as LABEL_CHARS on the board
 
 # How the data is split. The fixed seed gives the same split every time.
@@ -60,6 +61,29 @@ def split_recordings(recordings):
     return train_set, val_set, test_set
 
 
+def load_processed_data():
+    """Load the saved split. Only train.csv contains augmented recordings."""
+    datasets = []
+    for name in ("train", "validation", "test"):
+        path = PROCESSED_DIR / f"{name}.csv"
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Missing {path}. Run python python/data_augmentation.py first."
+            )
+        recordings = []
+        with path.open() as file:
+            for line_number, row in enumerate(file, start=1):
+                person, separator, line = row.strip().partition(",")
+                values = line.split(",")
+                if not separator or not person or len(values) != 601 or values[0] not in LABELS:
+                    raise ValueError(f"Invalid recording in {path}, line {line_number}")
+                recordings.append((person, line))
+        if not recordings:
+            raise ValueError(f"No recordings in {path}. Check the original data.")
+        datasets.append(recordings)
+    return tuple(datasets)
+
+
 # ---------- talking to the board ----------
 def open_board():
     """Open the connection. Reading and sending both give up after 5 s."""
@@ -90,12 +114,12 @@ def wait_for_reply(ser, show_messages=True):
 
 def send_line(ser, text):
     """Send one line to the board, all at once or in 64-byte pieces."""
-    # This is changed to 32 instead of 64 in debugging
+    # This can be changed to 32 instead of 64 in debugging
     data = text.encode()
     if SEND_IN_PIECES:
-        for i in range(0, len(data), 32):
-            ser.write(data[i:i + 32])
-            time.sleep(0.01)
+        for i in range(0, len(data), 64):
+            ser.write(data[i:i + 64])
+            time.sleep(0.002)
     else:
         ser.write(data)
 

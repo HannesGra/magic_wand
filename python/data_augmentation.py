@@ -1,4 +1,7 @@
-"""Run from the project root with python3 python/data_augmentation.py."""
+"""Split originals, augment training only, and save three separate datasets.
+
+Run from the project root with python3 python/data_augmentation.py.
+"""
 
 import random
 
@@ -53,7 +56,7 @@ def augment(line, rng):
     samples += rng.normal(0, noise_std, samples.shape)
 
     # Use the same range and CSV layout as the original recordings.
-    values = np.clip(np.rint(samples), -32763, 32763).astype(int)
+    values = np.clip(np.rint(samples), -32768, 32767).astype(int)
     return label + "," + ",".join(map(str, values.flatten()))
 
 
@@ -82,16 +85,17 @@ def create_dataset(train, validation, test):
             person, line = group[i]
             mixed_train.append((person, augment(line, rng)))
 
-    # The CSV contains everything. Only mixed_train goes to the training loop.
-    all_rows = mixed_train + validation + test
-    shuffle.shuffle(all_rows)
-    output = wc.DATA_DIR / "processed_data.csv"
-    with output.open("w") as file:
-        for person, line in all_rows:
-            file.write(line + "\n")
-
-    print(f"{output.name}: {len(originals)} original + {len(all_rows) - len(originals)} augmented")
     shuffle.shuffle(mixed_train)
+    wc.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    for name, rows in [("train", mixed_train), ("validation", validation), ("test", test)]:
+        output = wc.PROCESSED_DIR / f"{name}.csv"
+        with output.open("w") as file:
+            for person, line in rows:
+                # Keep the person for evaluation reports: person,label,600 values.
+                file.write(f"{person},{line}\n")
+        print(f"{output}: {len(rows)} recordings")
+
+    print(f"Training: {len(train)} original + {len(mixed_train) - len(train)} augmented")
     return mixed_train
 
 

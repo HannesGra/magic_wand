@@ -6,8 +6,7 @@ learn, so you can run this as many times as you like.
 """
 import wand_common as wc
 
-recordings = wc.load_recordings()
-train_set, val_set, test_set = wc.split_recordings(recordings)
+train_set, val_set, test_set = wc.load_processed_data()
 
 ser = wc.open_board()
 

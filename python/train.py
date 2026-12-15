@@ -9,13 +9,12 @@ from collections import Counter
 
 import wand_common as wc
 
-EPOCHS = 5
+EPOCHS = 10
 
-# ---------- load and split the data ----------
-recordings = wc.load_recordings()
-train_set, val_set, test_set = wc.split_recordings(recordings)
+# ---------- load the saved datasets ----------
+train_set, val_set, test_set = wc.load_processed_data()
 
-print("Loaded", len(recordings), "recordings")
+print("Loaded datasets from", wc.PROCESSED_DIR)
 print("Training:  ", len(train_set), dict(Counter(line[0] for person, line in train_set)))
 print("Validation:", len(val_set), dict(Counter(line[0] for person, line in val_set)))
 print("Test:      ", len(test_set), dict(Counter(line[0] for person, line in test_set)))
