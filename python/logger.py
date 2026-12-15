@@ -1,7 +1,7 @@
 import serial
 from pathlib import Path
 
-PORT = "COM9"
+PORT = "/dev/cu.usbmodem21201"
 NUM_VALUES = 601   # 1 label + 200 samples * 3 axes
 
 # find the data folder, relative to where this script is

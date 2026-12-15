@@ -11,7 +11,7 @@ from pathlib import Path
 import serial
 
 # ---------- settings ----------
-PORT = "COM9"   # check Device Manager if the port has changed
+PORT = "/dev/cu.usbmodem21201"   # check Device Manager if the port has changed
 DATA_DIR = Path(__file__).parent.parent / "data"
 LABELS = ["w", "o", "n"]          # same order as LABEL_CHARS on the board
 
