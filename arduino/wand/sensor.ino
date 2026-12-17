@@ -1,83 +1,40 @@
-/*
-  sensor.ino - LED, motion sensor and recording a 2-second window
-*/
+const uint32_t SAVE_MAGIC  = 0x57414E44;
+const uint32_t SECTOR_SIZE = 4096;
+const uint32_t STORE_SIZE  = ((8 + sizeof(Network) + SECTOR_SIZE - 1) / SECTOR_SIZE) * SECTOR_SIZE;
 
-// ============================================================
-// RGB LED (active LOW: LOW = on, HIGH = off)
-// ============================================================
-void setLed(bool red, bool green, bool blue) {
-  digitalWrite(LEDR, red   ? LOW : HIGH);
-  digitalWrite(LEDG, green ? LOW : HIGH);
-  digitalWrite(LEDB, blue  ? LOW : HIGH);
-}
+alignas(SECTOR_SIZE) const uint8_t flashStore[STORE_SIZE] = {0};
 
-// blink blue 3 times (1.5 seconds) = "get ready"
-void countdown() {
-  for (int i = 0; i < 3; i++) {
-    setLed(false, false, true);
-    delay(250);
-    setLed(false, false, false);
-    delay(250);
+void readFromFlash(uint32_t offset, void* dest, uint32_t nBytes) {
+  const volatile uint8_t* source = flashStore + offset;
+  uint8_t* target = (uint8_t*) dest;
+  for (uint32_t i = 0; i < nBytes; i++) {
+    target[i] = source[i];
   }
 }
 
-// show a guess for 1.5 seconds: red = W, cyan = O, white = no spell
-void showGuess(int guess) {
-  if (LABEL_CHARS[guess] == 'w') {
-    setLed(true, false, false);
-  } else if (LABEL_CHARS[guess] == 'o') {
-    setLed(false, true, true);
-  } else {
-    setLed(true, true, true);
+bool loadWeights() {
+  uint32_t header[2];
+  readFromFlash(0, header, 8);
+  if (header[0] != SAVE_MAGIC || header[1] != sizeof(Network)) {
+    return false;
   }
-  delay(1500);
-  setLed(false, false, false);
+  readFromFlash(8, &net, sizeof(Network));
+  return true;
 }
 
-// ============================================================
-// Starting the hardware
-// ============================================================
-void setupLedAndSensor() {
-  pinMode(LEDR, OUTPUT);
-  pinMode(LEDG, OUTPUT);
-  pinMode(LEDB, OUTPUT);
-  setLed(false, false, false);
-
-  imuReady = IMU.begin();
-}
-
-// ============================================================
-// Recording
-// ============================================================
-
-// same conversion as when the training data was recorded
-int16_t quantize(float valueInG) {
-  float scaled = valueInG * QUANTIZE_SCALE;
-  if (scaled > 32767.0f) {
-    scaled = 32767.0f;
-  }
-  if (scaled < -32768.0f) {
-    scaled = -32768.0f;
-  }
-  return (int16_t) roundf(scaled);
-}
-
-// record 2 seconds at 100 Hz straight into the network's input[],
-// prepared exactly like the training data: g -> int16 -> / INPUT_SCALE.
-// The LED is green while recording.
-void recordWindow() {
-  setLed(false, true, false);
-  unsigned long startTime = micros();
-
-  for (int s = 0; s < NUM_SAMPLES; s++) {
-    while (micros() - startTime < s * SAMPLE_INTERVAL_US) {
-    }
-    float x, y, z;
-    IMU.readAcceleration(x, y, z);
-    input[s * 3 + 0] = quantize(x) / INPUT_SCALE;
-    input[s * 3 + 1] = quantize(y) / INPUT_SCALE;
-    input[s * 3 + 2] = quantize(z) / INPUT_SCALE;
+bool saveWeights() {
+  mbed::FlashIAP flash;
+  if (flash.init() != 0) {
+    return false;
   }
 
-  setLed(false, false, false);
+  uint32_t base = (uint32_t) flashStore;
+  uint32_t header[2] = {SAVE_MAGIC, sizeof(Network)};
+
+  bool ok = flash.erase(base, STORE_SIZE) == 0
+         && flash.program(&net, base + 8, sizeof(Network)) == 0
+         && flash.program(header, base, 8) == 0;
+
+  flash.deinit();
+  return ok;
 }

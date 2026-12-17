@@ -1,31 +1,37 @@
 /*
-  commands.ino - talking to the computer
+  What you can ask the wand to do
+  -------------------------------
 
-  Commands (one line each, ending with '\n'):
-    t,<label>,<600 values>   train on this recording
-    e,<label>,<600 values>   evaluate: only guess, don't learn
-    x                        reset the network to random weights
-    s                        save the weights to flash
-    l                        load the weights from flash
-    g                        record one gesture and guess it (test)
+  t   Learn from this recording.
+      The wand guesses, sees how wrong it was, and adjusts itself a little.
+      It answers with how wrong it was (the loss) and whether it guessed right.
 
-  The board answers every command with one line starting with "r,":
-    after t:  r,<loss>,<correct 0/1>
-    after e:  r,<guess>,<p_w>,<p_o>,<p_n>
-    after x:  r,reset
-    broken message:  r,error
-  Lines starting with '#' are just messages.
+  e   Just guess this recording, without learning anything.
+      It answers with its guess and how sure it is of w, o and n.
+
+  x   Forget everything and start over with random weights.
+
+  s   Save what it has learned, so it survives being unplugged.
+
+  g   Try it yourself: the LED blinks blue three times, then you draw a
+      spell while it's green. The wand guesses and shows the colour.
+
+  What the wand answers
+  ---------------------
+
+  After t   r,<loss>,<1 if it guessed right, 0 if not>
+  After e   r,<its guess>,<how sure of w>,<how sure of o>,<how sure of n>
+  After x   r,reset
+  After s   r,saved
+  After g   r,<its guess>,<how sure of w>,<how sure of o>,<how sure of n>
+
+  If something went wrong, for example a recording arrived broken,
+  the answer is r,error instead.
+  Lines starting with "#" are just messages for you to read.
 */
 
-// only used in this tab
 const unsigned long READ_TIMEOUT_MS = 2000;
 
-// ============================================================
-// Reading a recording from the computer
-// ============================================================
-
-// wait for a character, but give up after READ_TIMEOUT_MS.
-// returns the character, or -1 if nothing arrived in time
 int readCharTimeout() {
   unsigned long start = millis();
   while (Serial.available() == 0) {
@@ -36,48 +42,37 @@ int readCharTimeout() {
   return Serial.read();
 }
 
-// read ",label,v0,v1,...,v599\n" into input[], one character at a time.
-// returns the label, or 0 if the message was broken
 char readSample() {
-  readCharTimeout();               // the comma after the command
+  readCharTimeout();
   int label = readCharTimeout();
-  readCharTimeout();               // the comma after the label
+  readCharTimeout();
 
-  int count = 0;                   // how many numbers we have read
-  long value = 0;                  // the number being built, digit by digit
+  int count = 0;
+  long value = 0;
   bool negative = false;
 
   while (true) {
     int c = readCharTimeout();
-
     if (c == -1) {
-      Serial.print("# timeout after ");
-      Serial.print(count);
-      Serial.println(" values");
-      return 0;
+      break;
     }
 
     if (c == '-') {
       negative = true;
     } else if (c >= '0' && c <= '9') {
-      value = value * 10 + (c - '0');      // e.g. "38" then '6' -> 386
+      value = value * 10 + (c - '0');
     } else if (c == ',' || c == '\n') {
-      // a number just ended: store it
       if (count < N_INPUT) {
-        if (negative) {
-          value = -value;
-        }
-        input[count] = value / INPUT_SCALE;
+        input[count] = (negative ? -value : value) / INPUT_SCALE;
       }
       count++;
       value = 0;
       negative = false;
 
       if (c == '\n') {
-        break;                             // end of the message
+        break;
       }
     }
-    // anything else (like '\r') is ignored
   }
 
   if (count != N_INPUT) {
@@ -85,14 +80,9 @@ char readSample() {
     Serial.println(count);
     return 0;
   }
-  return (char) label;
+  return label;
 }
 
-// ============================================================
-// Answers
-// ============================================================
-
-// print "r,<guess>,<p_w>,<p_o>,<p_n>" for the probabilities in output[]
 void printGuess(int guess) {
   Serial.print("r,");
   Serial.print(LABEL_CHARS[guess]);
@@ -103,70 +93,40 @@ void printGuess(int guess) {
   Serial.println();
 }
 
-// 't': learn from the recording in input[]
-void trainOnSample(char label) {
-  int target = labelToIndex(label);
-  if (target < 0) {
-    Serial.println("# unknown label");
-    Serial.println("r,error");
-    return;
-  }
-
-  forward(input);
-  float loss = crossEntropy(output, target);
-  int correct = (argmax(output, N_OUTPUT) == target) ? 1 : 0;
-  backward(input, target);
-
-  Serial.print("r,");
-  Serial.print(loss, 4);
-  Serial.print(",");
-  Serial.println(correct);
-}
-
-// 'e': only guess, don't learn
-void evaluateSample() {
-  forward(input);
-  printGuess(argmax(output, N_OUTPUT));
-}
-
-// ============================================================
-// Handling one command
-// ============================================================
 void handleCommand(char cmd) {
-  if (cmd == 't') {
-    char label = readSample();
-    if (label == 0) {
+  if (cmd == 't' || cmd == 'e') {
+    int target = labelToIndex(readSample());
+    if (target < 0) {
       Serial.println("r,error");
-    } else {
-      trainOnSample(label);
+      return;
     }
-  } else if (cmd == 'e') {
-    char label = readSample();
-    if (label == 0) {
-      Serial.println("r,error");
+
+    forward();
+    int guess = argmax(output, N_OUTPUT);
+
+    if (cmd == 'e') {
+      printGuess(guess);
     } else {
-      evaluateSample();
+      float loss = -logf(output[target] + 1e-7f);
+      backward(target);
+      Serial.print("r,");
+      Serial.print(loss, 4);
+      Serial.print(",");
+      Serial.println(guess == target ? 1 : 0);
     }
   } else if (cmd == 'x') {
     initWeights();
     Serial.println("r,reset");
   } else if (cmd == 's') {
     Serial.println(saveWeights() ? "r,saved" : "r,error");
-  } else if (cmd == 'l') {
-    Serial.println(loadWeights() ? "r,loaded" : "r,error");
+  } else if (cmd == 'g' && !imuReady) {
+    Serial.println("r,error");
   } else if (cmd == 'g') {
-    // test: countdown, record one window, guess, show the colour
-    if (!imuReady) {
-      Serial.println("r,error");
-    } else {
-      countdown();
-      recordWindow();
-      forward(input);
-      int guess = argmax(output, N_OUTPUT);
-      printGuess(guess);
-      showGuess(guess);
-    }
+    countdown();
+    recordWindow();
+    forward();
+    int guess = argmax(output, N_OUTPUT);
+    printGuess(guess);
+    showGuess(guess);
   }
-  
-  // anything else (stray '\n' etc.) is ignored
 }

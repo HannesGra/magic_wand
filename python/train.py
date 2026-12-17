@@ -2,7 +2,7 @@ import random
 
 import wand_common as wc
 
-EPOCHS = 5
+EPOCHS = 15
 
 train_set, val_set, test_set = wc.split_recordings(wc.load_recordings())
 print(f"Training: {len(train_set)}   Validation: {len(val_set)}   Test: {len(test_set)}")
