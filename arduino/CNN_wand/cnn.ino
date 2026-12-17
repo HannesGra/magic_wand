@@ -124,7 +124,8 @@ int labelToIndex(char label) {
   return -1;
 }
 
-
+// how much should the weights and biases be updated
+// remembers dIn 
 void denseBackward(float x[], float w[], float b[], int nIn, int nOut,
                    float dOut[], float dIn[]) {
   for (int i = 0; i < nIn; i++) {
@@ -142,6 +143,7 @@ void denseBackward(float x[], float w[], float b[], int nIn, int nOut,
   }
 }
 
+// blame the winner only
 void maxPoolBackward(float dOut[], int winner[], int outSize, float dIn[], int inSize) {
   for (int i = 0; i < inSize; i++) {
     dIn[i] = 0;
@@ -151,6 +153,7 @@ void maxPoolBackward(float dOut[], int winner[], int outSize, float dIn[], int i
   }
 }
 
+// negative values get 0 error
 void reluBackward(float values[], float d[], int n) {
   for (int i = 0; i < n; i++) {
     if (values[i] <= 0) {
@@ -159,6 +162,7 @@ void reluBackward(float values[], float d[], int n) {
   }
 }
 
+// first calculates dIn, then updates the weights using dOut
 void convBackward(float in[], int inLen, int inChannels,
                   float w[], float b[], int nFilters, int width,
                   float dOut[], float dIn[]) {
@@ -238,7 +242,7 @@ void backward(int target) {
   for (int k = 0; k < N_OUTPUT; k++) {
     dOutput[k] = output[k];
   }
-  dOutput[target] -= 1.0f;
+  dOutput[target] -= 1.0f;  // remove 1 from the correct answere
 
   denseBackward(pool2Out, net.wd, net.bd, N_FLAT, N_OUTPUT, dOutput, dPool2);
 

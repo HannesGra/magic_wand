@@ -8,25 +8,29 @@ const int N_OUTPUT = 3; // the possible outputs w, o and n
 const char LABEL_CHARS[N_OUTPUT] = {'w', 'o', 'n'};
 
 const unsigned long SAMPLE_INTERVAL_US = 10000; // 100 Hz sampling
-const float QUANTIZE_SCALE = 32767.0f / 4.0f; // scale floats to int32
+const float QUANTIZE_SCALE = 32767.0f / 4.0f; // scale floats to int16
 const float INPUT_SCALE    = 8192.0f;
 
+// Layer 1 constants
 const int C1_FILTERS = 8;
 const int C1_WIDTH   = 5;
 const int C1_LEN     = N_STEPS - C1_WIDTH + 1;
 const int POOL1      = 4;
 const int P1_LEN     = C1_LEN / POOL1;
 
+// Layer 2 constants
 const int C2_FILTERS = 16;
 const int C2_WIDTH   = 5;
 const int C2_LEN     = P1_LEN - C2_WIDTH + 1;
 const int POOL2      = 4;
 const int P2_LEN     = C2_LEN / POOL2;
 
+// dense layer inputs
 const int N_FLAT = P2_LEN * C2_FILTERS;
 
 const float LEARNING_RATE = 0.005f;
 
+// network struct
 struct Network {
   float wc1[C1_FILTERS * C1_WIDTH * N_AXES];
   float bc1[C1_FILTERS];
@@ -37,6 +41,7 @@ struct Network {
 };
 Network net;
 
+// arrays for the netwok, inputs, outputs and derivatives
 float input[N_INPUT];
 float conv1Out[C1_LEN * C1_FILTERS];
 float pool1Out[P1_LEN * C1_FILTERS];
