@@ -98,7 +98,7 @@ Uploading the sketch again erases the saved weights, so train again after every 
 
 ### Recording your own gestures
 
-`logger.py` records new gestures into `data/recordings_<name>.csv`. It needs the wand_data_collection.ino script. Enter the name of the one recording and for each recording enter w, o or n, depending on what gesture is going to be done.
+`logger.py` records new gestures into `data/recordings_<name>.csv`. It needs the `wand_data_collection.ino` script uploaded to the Arduino. Enter the name of the one recording and for each recording enter w, o or n, depending on what gesture is going to be done.
 
 
 ## Talking to the wand
