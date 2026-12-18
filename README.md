@@ -33,16 +33,20 @@ All neural network functions for the forward and backpropagation have been imple
 | Max pooling 2 | size 4 | 11 × 16 = 176 |
 | Dense + softmax | 176 → 3 | 3 probabilities |
 
-In total, the network contains 1,315 weights making up about 5KB of memory. The on-devise training works by sending one recording at a time. The error in the prediction is used to calculate ```math
+In total, the network contains 1,315 weights making up about 5KB of memory. The on-devise training works by sending one recording at a time. The error in the prediction is used to calculate
+
+```math
 \frac{\partial L}{\partial z_k} = p_k - y_k
-``` which tells the network how to adjust its weights for a specific learning rate. The next derivative is calculated and passed to the previous layer (stochastic gradient descent, learning rate 0.005).
+```
+
+which tells the network how to adjust its weights for a specific learning rate. The next derivative is calculated and passed to the previous layer (stochastic gradient descent, learning rate 0.005).
 
 ## Hardware and software
 
 - Arduino Nano 33 BLE
 - Arduino IDE with the **Arduino Mbed OS Nano Boards** core and the
   **Arduino_LSM9DS1** library
-- Python 3 with `pyserial``:
+- Python 3 with `pyserial`:
   ```
   pip install pyserial
   ```
