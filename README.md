@@ -20,7 +20,9 @@ All neural network functions for the forward and backpropagation have been imple
 3. **The CNN** looks for short motion patterns anywhere in the 2 seconds and turns
    them into three probabilities: how sure it is of `w`, `o` and `n`.
 
-![The CNN](images/cnn_overview.png)
+<p align="center">
+  <img src="images/cnn_overview.png" alt="The CNN" width="300">
+</p>
 
 | Layer | Settings | Output |
 |-------|----------|--------|
